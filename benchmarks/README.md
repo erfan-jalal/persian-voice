@@ -4,38 +4,50 @@
 
 ## ساخت نمونه‌های صوتی
 
-دستورها در ریشهٔ Persian Voice و PowerShell اجرا می‌شوند. مسیرها را در صورت تفاوت محل نصب تنظیم کنید.
+دستورها در ریشهٔ مخزن و در PowerShell اجرا می‌شوند. ابتدا مدل‌هایی را که می‌خواهید ارزیابی کنید طبق راهنمای نصب پروژه آماده کنید. [راهنمای نصب](../README.md)
+
+برای آزمودن alifthi یا استفاده از مسیر سازگار با API اولیه، یک بار پیش از فعال کردن حالت آفلاین وزن عمومی آن را دانلود کنید. [مدل عمومی alifthi](https://huggingface.co/alifthi/persian-TTS)
 
 ```powershell
-$voiceBenchmark = Join-Path (Get-Location) 'models\tts-evaluation'
-$vocPython = 'F:\Work\VOC\VoiceOfCustomerAgent-Git\venv\Scripts\python.exe'
-$omniWeights = 'F:\Work\VOC\VoiceOfCustomerAgent-Git\ai_models\TTS\omnivoice-weights'
+& .\.venv\Scripts\hf.exe download alifthi/persian-TTS onnx/model.onnx onnx/model.onnx.json --revision 6187d7638c4f22ec8b1ab79a07f7f369ffd94661 --local-dir .\models\alifthi
+```
+
+```powershell
+$voiceBenchmark = '.\models\tts-evaluation'
 $env:HF_HUB_OFFLINE = '1'
 $env:TRANSFORMERS_OFFLINE = '1'
 
-& .\.venv\Scripts\python.exe -B benchmarks/tts_eval.py piper --out $voiceBenchmark
-& $vocPython -B benchmarks/tts_eval.py omni --out $voiceBenchmark --omni-dir $omniWeights --omni-steps 32 16
-& .\.venv\Scripts\python.exe -B benchmarks/tts_eval.py tiny --out $voiceBenchmark --tiny-dir models/bench-tiny-ava
+& .\.venv\Scripts\python.exe -B benchmarks/tts_eval.py tiny --out $voiceBenchmark --tiny-dir .\models\bench-tiny-ava
 ```
 
-مرحلهٔ tiny-ava به `tiny-ava-v2.onnx` و `tiny-ava-v2.json` از [مدل tiny-ava](https://huggingface.co/mehdi-hf/tiny-ava/tree/main/onnx) و `g2p_encoder.onnx` و `g2p_decoder.onnx` از [دموی مرجع سازنده](https://github.com/mallahyari/tiny-ava/tree/main/demo/assets/g2p) نیاز دارد. اسکریپت بخش فارسی تبدیل متن به واج همان دمو را با ONNX Runtime روی CPU اجرا می‌کند.
+اگر OmniVoice را نصب کرده‌اید، آزمون اصلی و مجموعهٔ تکمیلی را با دستورهای زیر اجرا کنید.
 
 ```powershell
+$omniPython = '.\models\omnivoice-venv\Scripts\python.exe'
+$omniWeights = '.\models\omnivoice'
 $extraCases = Join-Path $voiceBenchmark 'holdout'
-& $vocPython -B benchmarks/tts_eval.py omni --out $extraCases --omni-dir $omniWeights --voice female --omni-steps 32 16 --seed 4207 --cases benchmarks/tts_holdout.json
-& $vocPython -B benchmarks/tts_eval.py omni --out $extraCases --omni-dir $omniWeights --voice female --omni-steps 32 --seed 4207 --cases benchmarks/tts_holdout.json --native-normalization
+
+& $omniPython -B benchmarks/tts_eval.py omni --out $voiceBenchmark --omni-dir $omniWeights --omni-steps 32 16
+& .\.venv\Scripts\python.exe -B benchmarks/tts_eval.py tiny --out $extraCases --tiny-dir .\models\bench-tiny-ava --cases benchmarks/tts_holdout.json
+& $omniPython -B benchmarks/tts_eval.py omni --out $extraCases --omni-dir $omniWeights --voice female --omni-steps 32 16 --seed 4207 --cases benchmarks/tts_holdout.json
+& $omniPython -B benchmarks/tts_eval.py omni --out $extraCases --omni-dir $omniWeights --voice female --omni-steps 32 --seed 4207 --cases benchmarks/tts_holdout.json --native-normalization
+```
+
+اگر وزن alifthi را دانلود کرده‌اید، نمونه‌های آن را هم به آزمون اضافه کنید.
+
+```powershell
+& .\.venv\Scripts\python.exe -B benchmarks/tts_eval.py piper --out $voiceBenchmark
 ```
 
 ## امتیازدهی
 
-برای بازشناسی همهٔ خروجی‌ها از یک مدل givia v3 و تنظیم ثابت استفاده می‌کنیم. مرحلهٔ امتیازدهی را پس از اتمام ساخت نمونه‌ها اجرا کنید تا مدل‌ها برای GPU با هم رقابت نکنند.
+برای بازشناسی همهٔ خروجی‌ها از یک مدل givia v3 و تنظیم ثابت استفاده می‌کنیم. مرحلهٔ امتیازدهی را پس از اتمام ساخت نمونه‌ها اجرا کنید تا مدل‌ها برای GPU با هم رقابت نکنند. اگر رونویسی را برای CPU آماده کرده‌اید، در همین PowerShell متغیر `VOICE_STT_DEVICE` را روی `cpu` تنظیم کنید.
 
 ```powershell
-$env:VOICE_STT_DIR = 'F:\Work\MeetAI\var\models\whisper-large-v3-turbo-persian-v3-ct2'
-$voiceCuda = 'F:\Work\MeetAI\.venv\Lib\site-packages\torch\lib'
-$env:Path = "$voiceCuda;$env:Path"
 & .\.venv\Scripts\python.exe -B benchmarks/tts_eval.py score --out $voiceBenchmark
-& .\.venv\Scripts\python.exe -B benchmarks/tts_eval.py score --out $extraCases
+if ($extraCases -and (Test-Path -LiteralPath $extraCases)) {
+    & .\.venv\Scripts\python.exe -B benchmarks/tts_eval.py score --out $extraCases
+}
 ```
 
 `summary.csv` امتیاز هر گوینده و `results.json` متن بازشناسی‌شده و عبارت‌های هدف پیدا‌نشده را نگه می‌دارند. CER فاصله و اعراب را کنار می‌گذارد. برای سنجش واژه‌ها، فاصله و نیم‌فاصله به مرز واژه تبدیل می‌شوند. زمان ساخت صدا پس از یک اجرای گرم‌کن اندازه‌گیری می‌شود و شامل تولید WAV است. زمان بارگذاری و بازشناسی در این زمان حساب نمی‌شود.

@@ -170,7 +170,7 @@ def main():
             parser.error("--omni-dir is required for OmniVoice")
         import torch
 
-        print("Loading OmniVoice from VOC", flush=True)
+        print("Loading local OmniVoice weights", flush=True)
         _, say = load_omni(args.omni_dir)
         for name, instruction in INSTRUCTIONS.items():
             if args.voice is not None and name != args.voice:

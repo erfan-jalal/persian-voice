@@ -1,61 +1,94 @@
 # صدای فارسی
 
-برنامهٔ محلی ویندوز برای ضبط میکروفن، تبدیل گفتار فارسی به متن و خواندن همان متن. پس از پایان ضبط، متن در ویرایشگر ظاهر می‌شود و صدا برای پخش یا دریافت WAV ساخته می‌شود. دکمهٔ «ساخت صدا» متن ویرایش‌شده یا متن واردشده را هم می‌خواند.
+با «صدای فارسی» می‌توانید صدایتان را در مرورگر ضبط کنید، رونویسی فارسی را ویرایش کنید و همان متن را بشنوید یا به‌صورت WAV دریافت کنید. رونویسی با **givia Persian Turbo v3** و خوانش پیش‌فرض با **tiny-ava v2** انجام می‌شود. tiny-ava روی CPU اجرا می‌شود و دو صدای پریسا و مانا را دارد. **OmniVoice** یک گزینهٔ اختیاری برای سیستم‌های دارای GPU انویدیا است.
 
-## آماده‌سازی در PowerShell
+مدل‌ها از منابع عمومی دریافت می‌شوند و پس از نصب، ضبط، رونویسی و ساخت صدا روی دستگاه خودتان انجام می‌شود.
 
-از ریشهٔ پروژه، با Python 3.12 نسخهٔ ۶۴ بیتی:
+## نصب در ویندوز
+
+به **Python 3.12 نسخهٔ ۶۴ بیتی**، **Git** و یک مرورگر با دسترسی به میکروفن نیاز دارید. برای دریافت بسته‌ها و وزن‌ها در مرحلهٔ نصب به اینترنت و چند گیگابایت فضای آزاد نیاز است. دستورها را در PowerShell اجرا کنید.
+
+### ۱. دریافت کد و نصب وابستگی‌ها
 
 ```powershell
-Set-Location -LiteralPath 'F:\Work\Persian Voice'
+git clone https://github.com/erfan-jalal/persian-voice.git
+Set-Location -LiteralPath .\persian-voice
+
 py -3.12 -m venv .venv
 & .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-### استفاده از مدل گفتار موجود در PerMeet
+### ۲. آماده‌کردن مدل گفتار به متن
 
-این روش همان مدل givia v3 را از پوشهٔ موجود می‌خواند. وزن‌ها جابه‌جا یا دوباره دانلود نمی‌شوند. برای CUDA، DLLهای موجود در محیط PerMeet را به مسیر **همان جلسهٔ PowerShell** اضافه کنید.
+برای رونویسی روی **GPU انویدیا** با درایور سازگار با CUDA 12.8، بستهٔ CUDA زیر را نصب کنید. برنامه در ویندوز DLLهای آن را از محیط Python پیدا می‌کند.
 
 ```powershell
-$permeetRoot = 'F:\Work\MeetAI'
-$env:VOICE_STT_DIR = Join-Path $permeetRoot 'var\models\whisper-large-v3-turbo-persian-v3-ct2'
-$voiceCudaDir = Join-Path $permeetRoot '.venv\Lib\site-packages\torch\lib'
-$env:Path = "$voiceCudaDir;$env:Path"
+& .\.venv\Scripts\python.exe -m pip install 'torch==2.7.1' --index-url https://download.pytorch.org/whl/cu128
 ```
 
-اگر این DLLها در دسترس نیستند و CUDA 12 و cuDNN 9 از قبل روی `PATH` قرار ندارند، می‌توانید کتابخانه‌های CUDA را از wheel زیر تهیه کنید. برنامه در ویندوز مسیر `torch/lib` همین محیط را پیدا می‌کند.
+برای **اجرای CPU**، بستهٔ زیر را نصب کنید. پیش از هر اجرای سرور در PowerShell تازه، `VOICE_STT_DEVICE` را روی `cpu` تنظیم کنید.
 
 ```powershell
-& .\.venv\Scripts\python.exe -m pip install 'torch==2.7.1+cu128' --index-url https://download.pytorch.org/whl/cu128
+& .\.venv\Scripts\python.exe -m pip install 'torch==2.7.1' --index-url https://download.pytorch.org/whl/cpu
+$env:VOICE_STT_DEVICE = 'cpu'
 ```
 
-### مدل‌های خواندن متن
-
-گزینهٔ پیش‌فرض رابط **tiny-ava / پریسا** است. از بخش «مدل خواندن» می‌توانید **OmniVoice** را هم انتخاب کنید. در tiny-ava صداهای پریسا و مانا، و در OmniVoice دو تنظیم صدای زن و مرد در دسترس‌اند.
-
-tiny-ava روی CPU از فایل‌های `tiny-ava-v2.onnx`، `tiny-ava-v2.json` و دو فایل ONNX واج‌ساز در `models/bench-tiny-ava` استفاده می‌کند. OmniVoice با وزن‌های VOC و Python همان پروژه در یک فرایند محلی اجرا می‌شود. بارگذاری اولیهٔ OmniVoice ممکن است چند ده ثانیه طول بکشد و درخواست‌های بعدی از همان فرایند استفاده می‌کنند. در چیدمان فعلی دستگاه همهٔ این فایل‌ها موجودند. اگر محل مدل‌ها فرق دارد، مسیرها را با متغیرهای جدول پایین تنظیم کنید. [منابع فایل‌های مدل](benchmarks/README.md)
-
-در API، همراه `text` می‌توان `engine` و `speaker` را فرستاد. مدل `tiny-ava` شناسه‌های `parisa` و `mana` و مدل `omnivoice` شناسه‌های `female` و `male` را می‌پذیرد. درخواست‌های قبلی که فقط `text` می‌فرستند همچنان از alifthi استفاده می‌کنند.
-
-### دانلود گفتار در دستگاه بدون PerMeet
-
-این بخش جایگزین استفاده از وزن موجود PerMeet است. ابتدا فایل‌های نسخهٔ v3 را بگیرید و یک بار به CTranslate2 تبدیل کنید. تبدیل به `transformers` و `torch` نیاز دارد. اگر `torch` را برای CUDA نصب کرده‌اید، دستور زیر از همان نصب استفاده می‌کند.
+پس از انتخاب یکی از دو حالت، وزن عمومی givia v3 را بگیرید و یک بار به CTranslate2 تبدیل کنید. برنامه خروجی تبدیل را از `models/givia-v3-ct2` می‌خواند.
 
 ```powershell
-& .\.venv\Scripts\python.exe -m pip install 'transformers[torch]==5.22.2'
+& .\.venv\Scripts\python.exe -m pip install 'transformers==5.22.2'
 & .\.venv\Scripts\hf.exe download givia/whisper-large-v3-turbo-persian config.json model.safetensors tokenizer.json preprocessor_config.json --revision 9626d38558f04c02f480b702c9db740eea567911 --local-dir .\models\givia-v3-source
 & .\.venv\Scripts\ct2-transformers-converter.exe --model .\models\givia-v3-source --output_dir .\models\givia-v3-ct2 --copy_files tokenizer.json preprocessor_config.json --quantization float16
 ```
 
-در حالت دانلود مستقل، `VOICE_STT_DIR` را روی `models/givia-v3-ct2` بگذارید یا از مقدار پیش‌فرض استفاده کنید.
+منابع [مدل givia](https://huggingface.co/givia/whisper-large-v3-turbo-persian/tree/v3) · [بسته‌های PyTorch برای ویندوز](https://pytorch.org/get-started/previous-versions/) · [روش تبدیل به CTranslate2](https://github.com/SYSTRAN/faster-whisper#model-conversion)
 
-## اجرای محلی
+### ۳. دریافت مدل خواندن tiny-ava
+
+چهار فایل مدل و واج‌ساز را در یک پوشه قرار دهید. مسیر پیش‌فرض برنامه `models/bench-tiny-ava` است.
+
+```powershell
+$tinyDir = '.\models\bench-tiny-ava'
+& .\.venv\Scripts\hf.exe download mehdi-hf/tiny-ava onnx/tiny-ava-v2.onnx onnx/tiny-ava-v2.json --revision d1064f5a0b57a04b6d540588e0824e6ce259a7ab --local-dir $tinyDir
+if ($LASTEXITCODE -ne 0) { throw 'tiny-ava download failed.' }
+Copy-Item -LiteralPath "$tinyDir\onnx\tiny-ava-v2.onnx","$tinyDir\onnx\tiny-ava-v2.json" -Destination $tinyDir -Force
+
+$g2pBase = 'https://raw.githubusercontent.com/mallahyari/tiny-ava/main/demo/assets/g2p'
+foreach ($file in @('g2p_encoder.onnx', 'g2p_decoder.onnx')) {
+    curl.exe --fail --location --retry 2 --output (Join-Path $tinyDir $file) "$g2pBase/$file"
+    if ($LASTEXITCODE -ne 0) { throw "Download failed: $file" }
+}
+```
+
+منابع [نسخهٔ v2 مدل tiny-ava](https://huggingface.co/mehdi-hf/tiny-ava/tree/d1064f5a0b57a04b6d540588e0824e6ce259a7ab/onnx) · [فایل‌های واج‌ساز دموی رسمی](https://github.com/mallahyari/tiny-ava/tree/main/demo/assets/g2p)
+
+### ۴. اجرای محلی
 
 ```powershell
 & .\.venv\Scripts\python.exe -m uvicorn persian_voice.app:app --host 127.0.0.1 --port 8000
 ```
 
-رابط را در [مرورگر محلی](http://127.0.0.1:8000/) باز کنید. بارگذاری مدل‌ها در اولین درخواست هر موتور انجام می‌شود. وجود فایل‌ها در `/api/status` قابل مشاهده است. این مسیر فقط وجود فایل‌ها را بررسی می‌کند. Uvicorn را با یک worker اجرا کنید تا وزن‌های STT یک بار در حافظهٔ GPU بار شوند. فایل ضبط و خروجی صوتی در حافظه پردازش می‌شوند. دریافت WAV با دکمهٔ رابط انجام می‌شود.
+صفحه را باز کنید و برای ضبط اجازهٔ دسترسی به میکروفن بدهید. متن بعد از پایان ضبط ظاهر می‌شود. می‌توانید آن را ویرایش کنید، گوینده را عوض کنید و با «ساخت صدا» خوانش تازه بسازید. برای توقف سرور در همان PowerShell از `Ctrl+C` استفاده کنید. [رابط محلی](http://127.0.0.1:8000/) · [وضعیت فایل‌های مدل](http://127.0.0.1:8000/api/status)
+
+## نصب اختیاری OmniVoice
+
+این موتور در برنامه روی **GPU انویدیا** اجرا می‌شود. برای آن یک محیط Python جداگانه در پوشهٔ `models` بسازید و وزن و توکن‌ساز صوتی را از مخزن عمومی OmniVoice بگیرید. این پوشه‌ها مسیرهای پیش‌فرض برنامه‌اند.
+
+```powershell
+py -3.12 -m venv .\models\omnivoice-venv
+$omniPython = '.\models\omnivoice-venv\Scripts\python.exe'
+& $omniPython -m pip install 'torch==2.8.0' 'torchaudio==2.8.0' --index-url https://download.pytorch.org/whl/cu128
+& $omniPython -m pip install 'omnivoice==0.2.1' 'transformers==5.22.2'
+& $omniPython -c "import torch; print(torch.cuda.is_available())"
+
+& .\.venv\Scripts\hf.exe download k2-fsa/OmniVoice --revision 3fc979d1cd72492cd679c5ac2611e0d7ac047ba1 --local-dir .\models\omnivoice
+```
+
+اگر بررسی CUDA مقدار `True` برگرداند، با دستور اجرای محلی سرور را راه بیندازید و در منوی «مدل خواندن»، OmniVoice را انتخاب کنید. دانلود شامل چند گیگابایت وزن است و بارگذاری نخستین خوانش ممکن است چند ده ثانیه طول بکشد. [راهنمای نصب OmniVoice](https://github.com/k2-fsa/OmniVoice#installation) · [وزن و توکن‌ساز عمومی مدل](https://huggingface.co/k2-fsa/OmniVoice/tree/3fc979d1cd72492cd679c5ac2611e0d7ac047ba1)
+
+## تنظیمات و API
+
+مسیرهای نسبی از ریشهٔ مخزن خوانده می‌شوند. متغیرهای محیطی را پیش از اجرای سرور تنظیم کنید.
 
 | متغیر محیطی | مقدار پیش‌فرض |
 | --- | --- |
@@ -63,10 +96,12 @@ tiny-ava روی CPU از فایل‌های `tiny-ava-v2.onnx`، `tiny-ava-v2.jso
 | `VOICE_STT_DEVICE` | `cuda` |
 | `VOICE_STT_COMPUTE_TYPE` | `float16` برای CUDA و `int8` برای CPU |
 | `VOICE_TINY_AVA_DIR` | `models/bench-tiny-ava` |
-| `VOICE_OMNIVOICE_PYTHON` | `../VOC/VoiceOfCustomerAgent-Git/venv/Scripts/python.exe` |
-| `VOICE_OMNIVOICE_DIR` | `../VOC/VoiceOfCustomerAgent-Git/ai_models/TTS/omnivoice-weights` |
+| `VOICE_OMNIVOICE_PYTHON` | `models/omnivoice-venv/Scripts/python.exe` |
+| `VOICE_OMNIVOICE_DIR` | `models/omnivoice` |
 | `VOICE_TTS_MODEL` | `models/alifthi/onnx/model.onnx` |
 | `VOICE_TTS_SPEAKER` | `2`، مربوط به صدای `mana` |
+
+برای `POST /api/speech` بدنهٔ JSON شامل `text`، `engine` و `speaker` را بفرستید. `tiny-ava` گوینده‌های `parisa` و `mana` و `omnivoice` گزینه‌های `female` و `male` را می‌پذیرد. درخواست سازگار با نسخهٔ اولیه که فقط `text` دارد از مدل اختیاری alifthi استفاده می‌کند. دستور دریافت آن در راهنمای بنچمارک آمده است. [راهنمای بنچمارک](benchmarks/README.md)
 
 ## ساختار کد
 
@@ -74,7 +109,7 @@ tiny-ava روی CPU از فایل‌های `tiny-ava-v2.onnx`، `tiny-ava-v2.jso
 - `audio.py` صدای مرورگر را با PyAV به mono 16 kHz تبدیل می‌کند.
 - `transcription.py` مدل محلی Faster-Whisper، تشخیص گفتار Silero و رونویسی فارسی را اداره می‌کند.
 - `tiny_ava.py` واج‌سازی و ساخت WAV با tiny-ava را روی CPU انجام می‌دهد.
-- `omni_voice.py` و `omni_worker.py` فرایند محلی OmniVoice و ساخت WAV با محیط GPU پروژهٔ VOC را اداره می‌کنند.
+- `omni_voice.py` و `omni_worker.py` فرایند محلی OmniVoice و ساخت WAV با محیط GPU جداگانه را اداره می‌کنند.
 - `speech.py` اعتبارسنجی متن خواندنی و مسیر اولیهٔ خواندن با Piper را نگه می‌دارد.
 - `persian_text.py` اصلاح نوشتاری محدود و تبدیل مواردی مانند عدد، تاریخ شمسی و ساعت برای خواندن را نگه می‌دارد. متن در ویرایشگر با تبدیل‌های مخصوص خواندن بازنویسی نمی‌شود.
 - `web/assets/recorder.js` ضبط و نشانگر سطح صدا را مدیریت می‌کند. `web/assets/app.js` جریان رابط و ارتباط با سرویس را نگه می‌دارد.

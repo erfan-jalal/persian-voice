@@ -3,7 +3,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-VOC_ROOT = ROOT.parent / "VOC" / "VoiceOfCustomerAgent-Git"
 STT_FILES = ("model.bin", "config.json", "tokenizer.json", "preprocessor_config.json", "vocabulary.json")
 MAX_RECORDING_SECONDS = 120
 MAX_AUDIO_BYTES = 12 * 1024 * 1024
@@ -35,11 +34,9 @@ class Settings:
             tts_speaker=int(os.getenv("VOICE_TTS_SPEAKER", "2")),
             tiny_ava_dir=(ROOT / os.getenv("VOICE_TINY_AVA_DIR", "models/bench-tiny-ava")).resolve(),
             omnivoice_python=(ROOT / os.getenv(
-                "VOICE_OMNIVOICE_PYTHON", str(VOC_ROOT / "venv/Scripts/python.exe")
+                "VOICE_OMNIVOICE_PYTHON", "models/omnivoice-venv/Scripts/python.exe"
             )).resolve(),
-            omnivoice_dir=(ROOT / os.getenv(
-                "VOICE_OMNIVOICE_DIR", str(VOC_ROOT / "ai_models/TTS/omnivoice-weights")
-            )).resolve(),
+            omnivoice_dir=(ROOT / os.getenv("VOICE_OMNIVOICE_DIR", "models/omnivoice")).resolve(),
         )
 
     @property

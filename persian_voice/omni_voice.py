@@ -1,4 +1,4 @@
-"""Run the existing VOC OmniVoice runtime in a local child process."""
+"""Run OmniVoice in a local child process using its configured environment."""
 
 import base64
 import json
