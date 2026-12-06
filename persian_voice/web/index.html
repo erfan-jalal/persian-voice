@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f7f2">
+  <title>صدای فارسی</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script type="module" src="/assets/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="page-width topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span>صدای فارسی</span>
+      </div>
+      <p class="local-note"><span aria-hidden="true"></span> پردازش روی همین دستگاه</p>
+    </div>
+  </header>
+
+  <main class="page-width">
+    <section class="intro" aria-labelledby="page-title">
+      <h1 id="page-title">ضبط، نوشتن و شنیدن</h1>
+      <p>به فارسی صحبت کنید، متن را ویرایش کنید و خوانش آن را بشنوید.</p>
+    </section>
+
+    <div class="workspace">
+      <section class="recorder panel" aria-labelledby="record-title" data-mode="idle">
+        <h2 id="record-title">ضبط صدا</h2>
+        <p id="record-status" class="section-note" role="status">در حال بررسی مدل ضبط…</p>
+
+        <div class="recorder-meter" aria-hidden="true">
+          <div id="meter" class="meter"></div>
+        </div>
+        <output id="record-time" class="record-time" dir="ltr" aria-live="off" aria-label="مدت ضبط">۰۰:۰۰</output>
+
+        <div class="record-actions">
+          <button id="record-button" class="button button-primary record-button" type="button" disabled>
+            <span class="record-icon" aria-hidden="true"></span>
+            <span id="record-label">شروع ضبط</span>
+          </button>
+          <button id="retry-button" class="button button-quiet" type="button" hidden>تلاش دوباره برای تبدیل</button>
+        </div>
+        <p id="record-limit" class="record-limit"></p>
+      </section>
+
+      <section class="editor panel" aria-labelledby="editor-title">
+        <div class="editor-header">
+          <div>
+            <h2 id="editor-title"><label for="transcript">متن فارسی</label></h2>
+            <p class="section-note">متن ضبط‌شده را اینجا ویرایش کنید یا خودتان بنویسید.</p>
+          </div>
+          <button id="copy-button" class="button button-quiet copy-button" type="button" disabled>کپی متن</button>
+        </div>
+
+        <textarea id="transcript" rows="7" spellcheck="false" placeholder="متن ضبط‌شده اینجا می‌آید…"></textarea>
+
+        <div class="reading-options">
+          <label for="voice-model">
+            <span>مدل خواندن</span>
+            <select id="voice-model" disabled><option>در حال بررسی مدل‌ها…</option></select>
+          </label>
+          <label for="voice-speaker">
+            <span>گوینده</span>
+            <select id="voice-speaker" disabled><option>انتخاب گوینده</option></select>
+          </label>
+        </div>
+
+        <div class="editor-actions">
+          <button id="speak-button" class="button button-primary" type="button" disabled>ساخت صدا</button>
+          <p id="speech-status" class="section-note speech-status" role="status">در حال بررسی مدل صدا…</p>
+        </div>
+
+        <div id="playback" class="playback" hidden>
+          <audio id="player" controls preload="metadata" aria-label="پخش خوانش متن فارسی"></audio>
+          <a id="save-audio" class="button button-quiet" download="persian-voice.wav">دریافت WAV</a>
+        </div>
+      </section>
+    </div>
+
+    <noscript><p class="notice">برای ضبط صدا و پخش خوانش، جاوااسکریپت مرورگر را فعال کنید.</p></noscript>
+    <p id="error-message" class="notice" role="alert" hidden></p>
+
+    <footer class="credits">
+      مدل گفتار <a href="https://huggingface.co/givia/whisper-large-v3-turbo-persian">givia Persian Turbo</a>
+      <span aria-hidden="true">·</span>
+      مدل‌های صدا <a href="https://huggingface.co/mehdi-hf/tiny-ava">tiny-ava از مهدی الله‌یاری</a>
+      <a href="https://huggingface.co/k2-fsa/OmniVoice">OmniVoice</a>
+    </footer>
+  </main>
+</body>
+</html>
